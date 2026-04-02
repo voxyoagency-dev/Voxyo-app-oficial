@@ -1,12 +1,12 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { View, StyleSheet, TouchableOpacity, Platform, Text } from 'react-native';
+import { createMaterialTopTabNavigator, MaterialTopTabBarProps } from '@react-navigation/material-top-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Home, Compass, Plus, CalendarDays, User } from 'lucide-react-native';
 import { HomeStack } from './HomeStack';
 import { ExploreScreen } from '../screens/main/ExploreScreen';
-import { ScannerScreen } from '../screens/main/ScannerScreen';
 import { BookingScreen } from '../screens/main/BookingScreen';
 import { ProfileScreen } from '../screens/main/ProfileScreen';
 import { EditProfileScreen } from '../screens/profile/EditProfileScreen';
@@ -18,7 +18,7 @@ import { FontSize } from '../constants/fonts';
 import { Spacing } from '../constants/spacing';
 import type { MainTabParamList, ProfileStackParamList } from '../types/navigation.types';
 
-const Tab = createBottomTabNavigator<MainTabParamList>();
+const Tab = createMaterialTopTabNavigator<MainTabParamList>();
 const ProfileStack = createNativeStackNavigator<ProfileStackParamList>();
 
 const ProfileStackNavigator: React.FC = () => (
@@ -37,95 +37,112 @@ const ProfileStackNavigator: React.FC = () => (
   </ProfileStack.Navigator>
 );
 
-const ScannerButton: React.FC<{ onPress: () => void }> = ({ onPress }) => (
-  <TouchableOpacity onPress={onPress} style={styles.scannerButtonContainer} activeOpacity={0.8}>
-    <LinearGradient
-      colors={[Colors.goldGradientStart, Colors.goldGradientEnd]}
-      style={styles.scannerButton}
-    >
-      <Plus size={28} color={Colors.white} strokeWidth={3} />
-    </LinearGradient>
-  </TouchableOpacity>
-);
+const tabConfig: Record<string, { label: string; icon: any; disabled?: boolean }> = {
+  HomeTab: { label: 'Carteira', icon: Home },
+  Explore: { label: 'Explorar', icon: Compass },
+  Booking: { label: 'Agendar', icon: CalendarDays },
+  ProfileTab: { label: 'Perfil', icon: User },
+};
+
+const CustomTabBar: React.FC<MaterialTopTabBarProps> = ({ state, navigation }) => {
+  const rootNavigation = useNavigation<any>();
+
+  // Insert the scanner button between index 1 (Explore) and index 2 (Booking)
+  const leftTabs = state.routes.slice(0, 2);
+  const rightTabs = state.routes.slice(2);
+
+  const renderTab = (route: typeof state.routes[0], index: number) => {
+    const config = tabConfig[route.name];
+    if (!config) return null;
+
+    const isFocused = state.index === index;
+    const color = config.disabled ? Colors.tabInactive : (isFocused ? Colors.tabActive : Colors.tabInactive);
+    const IconComponent = config.icon;
+
+    return (
+      <TouchableOpacity
+        key={route.key}
+        onPress={() => {
+          if (!config.disabled && !isFocused) {
+            navigation.navigate(route.name);
+          }
+        }}
+        style={styles.tabItem}
+        activeOpacity={0.7}
+      >
+        <IconComponent size={22} color={color} />
+        <Text style={[styles.tabLabel, { color }]}>{config.label}</Text>
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <View style={styles.tabBar}>
+      {leftTabs.map((route, i) => renderTab(route, i))}
+
+      {/* Center scanner button */}
+      <TouchableOpacity
+        style={styles.scannerButtonWrapper}
+        onPress={() => rootNavigation.navigate('Scanner')}
+        activeOpacity={0.8}
+      >
+        <LinearGradient
+          colors={[Colors.goldGradientStart, Colors.goldGradientEnd]}
+          style={styles.scannerButton}
+        >
+          <Plus size={28} color={Colors.white} strokeWidth={3} />
+        </LinearGradient>
+      </TouchableOpacity>
+
+      {rightTabs.map((route, i) => renderTab(route, i + 2))}
+    </View>
+  );
+};
 
 export const MainTabs: React.FC = () => {
   return (
     <Tab.Navigator
+      tabBarPosition="bottom"
+      tabBar={(props) => <CustomTabBar {...props} />}
       screenOptions={{
-        headerShown: false,
-        tabBarStyle: styles.tabBar,
-        tabBarActiveTintColor: Colors.tabActive,
-        tabBarInactiveTintColor: Colors.tabInactive,
-        tabBarLabelStyle: styles.tabLabel,
+        swipeEnabled: true,
+        animationEnabled: true,
+        lazy: true,
       }}
     >
-      <Tab.Screen
-        name="HomeTab"
-        component={HomeStack}
-        options={{
-          tabBarLabel: 'Carteira',
-          tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,
-        }}
-      />
-      <Tab.Screen
-        name="Explore"
-        component={ExploreScreen}
-        options={{
-          tabBarLabel: 'Explorar',
-          tabBarIcon: ({ color, size }) => <Compass size={size} color={color} />,
-        }}
-      />
-      <Tab.Screen
-        name="Scanner"
-        component={ScannerScreen}
-        options={{
-          tabBarLabel: '',
-          tabBarIcon: () => null,
-          tabBarButton: (props) => (
-            <ScannerButton onPress={() => props.onPress?.({} as any)} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Booking"
-        component={BookingScreen}
-        options={{
-          tabBarLabel: 'Agendar',
-          tabBarIcon: ({ color, size }) => (
-            <CalendarDays size={size} color={Colors.tabInactive} />
-          ),
-          tabBarLabelStyle: { ...styles.tabLabel, color: Colors.tabInactive },
-        }}
-      />
-      <Tab.Screen
-        name="ProfileTab"
-        component={ProfileStackNavigator}
-        options={{
-          tabBarLabel: 'Perfil',
-          tabBarIcon: ({ color, size }) => <User size={size} color={color} />,
-        }}
-      />
+      <Tab.Screen name="HomeTab" component={HomeStack} />
+      <Tab.Screen name="Explore" component={ExploreScreen} />
+      <Tab.Screen name="Booking" component={BookingScreen} />
+      <Tab.Screen name="ProfileTab" component={ProfileStackNavigator} />
     </Tab.Navigator>
   );
 };
 
 const styles = StyleSheet.create({
   tabBar: {
+    flexDirection: 'row',
     backgroundColor: Colors.tabBarBackground,
     borderTopColor: Colors.tabBarBorder,
     borderTopWidth: 1,
     height: 85,
-    paddingBottom: Spacing.lg,
+    paddingBottom: Platform.OS === 'ios' ? Spacing.lg : Spacing.sm,
+    alignItems: 'center',
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingTop: Spacing.sm,
   },
   tabLabel: {
     fontSize: FontSize.xs,
-    marginTop: 2,
+    marginTop: 4,
   },
-  scannerButtonContainer: {
-    top: -20,
-    justifyContent: 'center',
+  scannerButtonWrapper: {
     alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -30,
+    width: 64,
   },
   scannerButton: {
     width: 56,

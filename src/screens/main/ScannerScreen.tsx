@@ -10,8 +10,14 @@ import { GoldButton } from '../../components/ui/GoldButton';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useCardsStore } from '../../store/useCardsStore';
 import { parseQRData, isValidBarbershopQR } from '../../utils/qrHelpers';
-import { getBarbershop, getCardByUserAndBarbershop, createCard } from '../../services/firestore.service';
+import { getBarbershop, getCardByUserAndBarbershop, getCardByUserAndBrand, createCard } from '../../services/firestore.service';
 import { generateUserQRData } from '../../utils/qrHelpers';
+
+const getBrandName = (name: string) => {
+  if (!name) return '';
+  const match = name.match(/^(.*?)\s*\(.*?\)$/);
+  return match ? match[1].trim() : name.trim();
+};
 
 type ScanState = 'scanning' | 'success' | 'error';
 
@@ -36,15 +42,6 @@ export const ScannerScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
     const barbershopId = parsed.id!;
 
     try {
-      const existing = await getCardByUserAndBarbershop(user.id, barbershopId);
-      if (existing) {
-        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        Alert.alert('Cartao existente', 'Ja tens este cartao na tua carteira!', [
-          { text: 'OK', onPress: () => navigation.goBack() },
-        ]);
-        return;
-      }
-
       const barbershop = await getBarbershop(barbershopId);
       if (!barbershop) {
         Alert.alert('Erro', 'Barbearia nao encontrada.', [
@@ -53,11 +50,28 @@ export const ScannerScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
         return;
       }
 
+      const brandName = getBrandName(barbershop.nome);
+
+      // Check if user already has a card for this brand (any location)
+      let existing = await getCardByUserAndBrand(user.id, brandName).catch(() => null);
+      if (!existing) {
+        existing = await getCardByUserAndBarbershop(user.id, barbershopId).catch(() => null);
+      }
+
+      if (existing) {
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        Alert.alert('Cartao existente', 'Ja tens este cartao na tua carteira!', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
+        return;
+      }
+
       const qrData = generateUserQRData(user.id, barbershop.id, Date.now().toString());
       const newCard = await createCard({
         userId: user.id,
+        userName: `${user.nome || ''} ${user.apelido || ''}`.trim() || 'Cliente',
         barbershopId: barbershop.id,
-        barbershopNome: barbershop.nome,
+        barbershopNome: brandName,
         barbershopLogo: barbershop.logo,
         currentStamps: 0,
         totalStamps: barbershop.totalCarimbos,
@@ -69,7 +83,7 @@ export const ScannerScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
       });
 
       addCard(newCard);
-      setAddedName(barbershop.nome);
+      setAddedName(brandName);
       setState('success');
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error) {

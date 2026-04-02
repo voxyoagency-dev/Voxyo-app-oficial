@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   Linking,
   Alert,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import * as Brightness from 'expo-brightness';
 import {
   ChevronLeft,
@@ -26,7 +27,7 @@ import { QRCodeDisplay } from '../../components/qr/QRCodeDisplay';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { useCardsStore } from '../../store/useCardsStore';
 import { useAuthStore } from '../../store/useAuthStore';
-import { getCardStamps, getBarbershop, deleteCard } from '../../services/firestore.service';
+import { getCardStamps, getBarbershop, getCard, deleteCard } from '../../services/firestore.service';
 import { generateUserQRData } from '../../utils/qrHelpers';
 import { formatDateTimePT } from '../../utils/formatDate';
 import type { Stamp } from '../../types/card.types';
@@ -36,17 +37,39 @@ import type { HomeScreenProps } from '../../types/navigation.types';
 export const CardDetailScreen: React.FC<HomeScreenProps<'CardDetail'>> = ({ navigation, route }) => {
   const { cardId } = route.params;
   const { user } = useAuthStore();
-  const { cards, removeCard, stamps, setStamps } = useCardsStore();
+  const { cards, removeCard, updateCard: updateCardStore, stamps, setStamps } = useCardsStore();
   const card = cards.find((c) => c.id === cardId);
   const [barbershop, setBarbershop] = useState<Barbershop | null>(null);
   const [originalBrightness, setOriginalBrightness] = useState<number | null>(null);
   const cardStamps = stamps[cardId] || [];
 
-  useEffect(() => {
-    if (!card) return;
-    getCardStamps(cardId).then((s) => setStamps(cardId, s)).catch(() => {});
-    getBarbershop(card.barbershopId).then(setBarbershop).catch(() => {});
+  // Re-fetch card data and stamps from Firebase on every focus
+  useFocusEffect(
+    useCallback(() => {
+      if (!card) return;
 
+      const refreshData = async () => {
+        try {
+          // Re-fetch card from Firebase to get updated stamps count
+          const freshCard = await getCard(cardId);
+          if (freshCard) {
+            updateCardStore(cardId, {
+              currentStamps: freshCard.currentStamps,
+              isComplete: freshCard.isComplete,
+            });
+          }
+          // Re-fetch stamps history
+          const freshStamps = await getCardStamps(cardId);
+          setStamps(cardId, freshStamps);
+        } catch {}
+      };
+
+      refreshData();
+      getBarbershop(card.barbershopId).then(setBarbershop).catch(() => {});
+    }, [cardId])
+  );
+
+  useEffect(() => {
     const increaseBrightness = async () => {
       try {
         const current = await Brightness.getBrightnessAsync();
@@ -175,7 +198,7 @@ export const CardDetailScreen: React.FC<HomeScreenProps<'CardDetail'>> = ({ navi
             <View style={styles.infoRow}>
               <Star size={18} color={Colors.gold} fill={Colors.gold} />
               <Text style={styles.infoText}>
-                {barbershop.avaliacao.toFixed(1)} ({barbershop.totalAvaliacoes} avaliacoes)
+                {(barbershop.avaliacao || 0).toFixed(1)} ({barbershop.totalAvaliacoes || 0} avaliacoes)
               </Text>
             </View>
           </GlassCard>

@@ -14,14 +14,14 @@ export const BookingScreen: React.FC = () => {
     <View style={styles.container}>
       <View style={styles.content}>
         <View style={styles.iconContainer}>
-          <CalendarDays size={80} color={Colors.disabledGold} strokeWidth={1.2} />
+          <CalendarDays size={80} color={Colors.gold} strokeWidth={1.2} />
         </View>
 
         <Text style={styles.title}>Agendamentos</Text>
         <Text style={styles.subtitle}>Em Breve</Text>
 
         <Text style={styles.description}>
-          Estamos a preparar algo especial. Em breve poderas agendar os teus cortes diretamente pela app.
+          Estamos a preparar algo especial. Em breve poderás agendar os teus cortes diretamente pela app.
         </Text>
 
         <TouchableOpacity onPress={handleNotify} style={styles.notifyButton} activeOpacity={0.7}>
@@ -52,23 +52,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.xxl,
     borderWidth: 1,
-    borderColor: Colors.divider,
+    borderColor: Colors.gold,
   },
   title: {
-    color: Colors.disabledGold,
+    color: Colors.textSecondary,
     fontSize: FontSize.xxxl,
     fontWeight: FontWeight.bold,
     marginBottom: Spacing.xs,
   },
   subtitle: {
-    color: Colors.disabledGold,
+    color: Colors.textSecondary,
     fontSize: FontSize.xl,
     fontWeight: FontWeight.medium,
     marginBottom: Spacing.xl,
     opacity: 0.7,
   },
   description: {
-    color: Colors.disabled,
+    color: Colors.textMuted,
     fontSize: FontSize.base,
     textAlign: 'center',
     lineHeight: 24,
@@ -76,14 +76,14 @@ const styles = StyleSheet.create({
   },
   notifyButton: {
     borderWidth: 1,
-    borderColor: Colors.disabledGold,
+    borderColor: Colors.textSecondary,
     borderRadius: BorderRadius.lg,
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.xl,
     opacity: 0.6,
   },
   notifyText: {
-    color: Colors.disabledGold,
+    color: Colors.textSecondary,
     fontSize: FontSize.md,
     fontWeight: FontWeight.medium,
   },

@@ -3,6 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthStack } from './AuthStack';
 import { MainTabs } from './MainTabs';
+import { ScannerScreen } from '../screens/main/ScannerScreen';
 import { AdminDashboardScreen } from '../screens/admin/AdminDashboardScreen';
 import { AdminScanScreen } from '../screens/admin/AdminScanScreen';
 import { AdminCardSetupScreen } from '../screens/admin/AdminCardSetupScreen';
@@ -41,7 +42,17 @@ export const AppNavigator: React.FC = () => {
         ) : isProfessionalMode ? (
           <RootStack.Screen name="AdminStack" component={AdminStackNavigator} />
         ) : (
-          <RootStack.Screen name="MainTabs" component={MainTabs} />
+          <>
+            <RootStack.Screen name="MainTabs" component={MainTabs} />
+            <RootStack.Screen
+              name="Scanner"
+              component={ScannerScreen}
+              options={{
+                animation: 'slide_from_bottom',
+                presentation: 'modal',
+              }}
+            />
+          </>
         )}
       </RootStack.Navigator>
     </NavigationContainer>

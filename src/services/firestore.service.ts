@@ -92,6 +92,21 @@ export const getCardByUserAndBarbershop = async (
   return { id: d.id, ...d.data() } as LoyaltyCard;
 };
 
+export const getCardByUserAndBrand = async (
+  userId: string,
+  brandName: string
+): Promise<LoyaltyCard | null> => {
+  const q = query(
+    collection(db, 'cards'),
+    where('userId', '==', userId),
+    where('barbershopNome', '==', brandName)
+  );
+  const snap = await getDocs(q);
+  if (snap.empty) return null;
+  const d = snap.docs[0];
+  return { id: d.id, ...d.data() } as LoyaltyCard;
+};
+
 // --- Stamps ---
 
 export const addStamp = async (stampData: Omit<Stamp, 'id'>): Promise<Stamp> => {

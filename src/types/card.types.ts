@@ -1,6 +1,7 @@
 export interface LoyaltyCard {
   id: string;
   userId: string;
+  userName: string;
   barbershopId: string;
   barbershopNome: string;
   barbershopLogo: string | null;

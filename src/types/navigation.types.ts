@@ -52,7 +52,6 @@ export type AdminStackParamList = {
 export type MainTabParamList = {
   HomeTab: NavigatorScreenParams<HomeStackParamList>;
   Explore: undefined;
-  Scanner: undefined;
   Booking: undefined;
   ProfileTab: NavigatorScreenParams<ProfileStackParamList>;
 };
@@ -62,6 +61,7 @@ export type RootStackParamList = {
   AuthStack: NavigatorScreenParams<AuthStackParamList>;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
   AdminStack: NavigatorScreenParams<AdminStackParamList>;
+  Scanner: undefined;
 };
 
 // Screen Props

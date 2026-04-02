@@ -1,5 +1,6 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { useCallback } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { CreditCard } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { FontSize, FontWeight } from '../../constants/fonts';
@@ -16,25 +17,32 @@ import type { HomeScreenProps } from '../../types/navigation.types';
 
 export const WalletScreen: React.FC<HomeScreenProps<'Wallet'>> = ({ navigation }) => {
   const { user } = useAuthStore();
-  const { cards, setCards, setLoading, isLoading } = useCardsStore();
+  const { cards, setCards, setLoading, isLoading, loadPersistedCards } = useCardsStore();
   const { unreadCount } = useNotificationsStore();
 
-  const fetchCards = useCallback(async () => {
-    if (!user) return;
-    setLoading(true);
-    try {
-      const userCards = await getUserCards(user.id);
-      setCards(userCards);
-    } catch (error) {
-      // Use cached cards from store
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
+  // Re-fetch cards from Firebase every time the screen gains focus
+  useFocusEffect(
+    useCallback(() => {
+      if (!user) return;
+      let cancelled = false;
 
-  useEffect(() => {
-    fetchCards();
-  }, [fetchCards]);
+      const fetchCards = async () => {
+        setLoading(true);
+        try {
+          const userCards = await getUserCards(user.id);
+          if (!cancelled) setCards(userCards);
+        } catch (error) {
+          // If Firebase fails, try loading cached cards
+          if (!cancelled) await loadPersistedCards();
+        } finally {
+          if (!cancelled) setLoading(false);
+        }
+      };
+
+      fetchCards();
+      return () => { cancelled = true; };
+    }, [user])
+  );
 
   const handleCardPress = (cardId: string) => {
     navigation.navigate('CardDetail', { cardId });

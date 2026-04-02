@@ -15,10 +15,18 @@ import {
   updateCard,
   addStamp,
   getUserProfile,
+  getBarbershop,
+  getUserCards
 } from '../../services/firestore.service';
 import type { ParsedQRData } from '../../utils/qrHelpers';
 import { sendStampNotification, sendPrizeNotification } from '../../services/notifications.service';
 import type { AdminScreenProps } from '../../types/navigation.types';
+
+const getBrandName = (name: string) => {
+  if (!name) return '';
+  const match = name.match(/^(.*?)\s*\(.*?\)$/);
+  return match ? match[1].trim() : name.trim();
+};
 
 type ScanState = 'scanning' | 'confirm' | 'success' | 'prize';
 
@@ -31,6 +39,7 @@ export const AdminScanScreen: React.FC<AdminScreenProps<'AdminScan'>> = ({ navig
   const [cardId, setCardId] = useState('');
   const [clientId, setClientId] = useState('');
   const [premio, setPremio] = useState('');
+  const [barbershopName, setBarbershopName] = useState('');
 
   const handleScan = async (data: string) => {
     const parsed = parseQRData(data);
@@ -46,7 +55,17 @@ export const AdminScanScreen: React.FC<AdminScreenProps<'AdminScan'>> = ({ navig
     const userId = parsed.userId!;
 
     try {
-      const card = await getCardByUserAndBarbershop(userId, user.barbershopId);
+      let card = await getCardByUserAndBarbershop(userId, user.barbershopId).catch(() => null);
+
+      if (!card) {
+        const adminShop = await getBarbershop(user.barbershopId).catch(() => null);
+        if (adminShop) {
+          const brandName = getBrandName(adminShop.nome);
+          const userCards = await getUserCards(userId).catch(() => []);
+          card = userCards.find((c: any) => c.barbershopNome === brandName || c.barbershopId === user.barbershopId) || null;
+        }
+      }
+
       if (!card) {
         Alert.alert('Erro', 'Este cliente nao tem cartao nesta barbearia.', [
           { text: 'OK', onPress: () => setState('scanning') },
@@ -67,6 +86,8 @@ export const AdminScanScreen: React.FC<AdminScreenProps<'AdminScan'>> = ({ navig
       setCardId(card.id);
       setClientId(userId);
       setPremio(card.premio);
+      const adminShop = await getBarbershop(user.barbershopId).catch(() => null);
+      setBarbershopName(adminShop ? getBrandName(adminShop.nome) : 'a tua barbearia');
       setState('confirm');
     } catch {
       Alert.alert('Erro', 'Ocorreu um erro. Tenta novamente.', [
@@ -93,10 +114,10 @@ export const AdminScanScreen: React.FC<AdminScreenProps<'AdminScan'>> = ({ navig
       });
 
       if (isComplete) {
-        await sendPrizeNotification(clientId, 'a tua barbearia', premio);
+        await sendPrizeNotification(clientId, barbershopName, premio);
         setState('prize');
       } else {
-        await sendStampNotification(clientId, 'a tua barbearia', totalStamps - currentStamp);
+        await sendStampNotification(clientId, barbershopName, totalStamps - currentStamp);
         setState('success');
       }
 

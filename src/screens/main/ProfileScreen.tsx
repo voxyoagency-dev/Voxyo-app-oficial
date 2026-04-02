@@ -35,6 +35,10 @@ export const ProfileScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
   const { user, logout: storeLogout } = useAuthStore();
   const { cards, getTotalStamps, getTotalPrizes } = useCardsStore();
 
+  React.useEffect(() => {
+    console.log('👤 DADOS DO UTILIZADOR ATUAL:', JSON.stringify(user, null, 2));
+  }, [user]);
+
   const handleLogout = () => {
     Alert.alert('Terminar Sessao', 'Tens a certeza que queres sair?', [
       { text: 'Cancelar', style: 'cancel' },
@@ -82,6 +86,16 @@ export const ProfileScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
     );
   };
 
+  const handleAdminPanel = () => {
+    const store = useAuthStore as any;
+    // Ativa o "Modo Profissional" que faz o AppNavigator trocar para a AdminStack
+    if (typeof store.getState().setProfessionalMode === 'function') {
+      store.getState().setProfessionalMode(true);
+    } else if (typeof store.setState === 'function') {
+      store.setState({ isProfessionalMode: true });
+    }
+  };
+
   const menuItems = [
     { icon: Edit3, label: 'Editar Perfil', onPress: () => navigation.navigate('EditProfile') },
     { icon: Lock, label: 'Alterar Palavra-passe', onPress: () => navigation.navigate('ChangePassword') },
@@ -111,9 +125,16 @@ export const ProfileScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
             <Camera size={16} color={Colors.background} />
           </TouchableOpacity>
         </View>
-        <Text style={styles.name}>
-          {user?.nome || ''} {user?.apelido || ''}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={styles.name}>
+            {user?.nome || 'Utilizador'} {user?.apelido || ''}
+          </Text>
+          {user?.role === 'admin' && (
+            <View style={{ backgroundColor: Colors.gold, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
+              <Text style={{ color: Colors.background, fontSize: FontSize.xs, fontWeight: 'bold' }}>ADMIN</Text>
+            </View>
+          )}
+        </View>
         <Text style={styles.phone}>
           {user?.indicativo || '+351'} {user?.telemovel || ''}
         </Text>
@@ -134,6 +155,14 @@ export const ProfileScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
           <Text style={styles.statLabel}>Barbearias</Text>
         </GlassCard>
       </View>
+
+      {/* Admin Panel Button */}
+      {user?.role === 'admin' && (
+        <TouchableOpacity style={styles.adminPanelButton} onPress={handleAdminPanel} activeOpacity={0.8}>
+          <Shield size={20} color={Colors.background} />
+          <Text style={styles.adminPanelText}>Aceder ao Painel de Administração</Text>
+        </TouchableOpacity>
+      )}
 
       {/* Menu */}
       <View style={styles.menu}>
@@ -242,6 +271,22 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     fontSize: FontSize.sm,
     marginTop: Spacing.xs,
+  },
+  adminPanelButton: {
+    backgroundColor: Colors.gold,
+    marginHorizontal: Spacing.base,
+    marginBottom: Spacing.xl,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+  },
+  adminPanelText: {
+    color: Colors.background,
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.bold,
   },
   menu: {
     marginHorizontal: Spacing.base,
